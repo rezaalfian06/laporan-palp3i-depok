@@ -304,6 +304,16 @@ function setActiveNavigation(link) {
 navigationLinks.forEach(link => {
   link.addEventListener('click', () => {
     setActiveNavigation(link);
+    const target = document.querySelector(link.getAttribute('href'));
+    if (target && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      target.animate(
+        [
+          { opacity: 0.82, transform: 'translateY(10px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+      );
+    }
   });
 });
 
@@ -341,6 +351,28 @@ function scheduleNavigationUpdate() {
 window.addEventListener('scroll', scheduleNavigationUpdate, { passive: true });
 window.addEventListener('resize', scheduleNavigationUpdate);
 window.addEventListener('hashchange', scheduleNavigationUpdate);
+
+if (
+  'IntersectionObserver' in window &&
+  !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+) {
+  const revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.animate(
+        [
+          { opacity: 0.84, transform: 'translateY(14px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+      );
+    });
+  }, { rootMargin: '0px 0px -8% 0px' });
+
+  document.querySelectorAll('#reportFormPanel, #historyPanel, #usersSection').forEach(section => {
+    revealObserver.observe(section);
+  });
+}
 
 $('#logoutBtn').addEventListener('click', async () => {
   try {
@@ -388,6 +420,11 @@ function startReportEdit(report) {
   $('#reportFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('#reportForm').elements.paName.focus({ preventScroll: true });
 }
+
+$('#startReportBtn').addEventListener('click', () => {
+  $('#reportFormPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#reportForm').elements.paName.focus({ preventScroll: true });
+});
 
 $('#cancelEditBtn').addEventListener('click', resetReportForm);
 

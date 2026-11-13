@@ -15,14 +15,22 @@ Komputer utama menyimpan data dan menjalankan server. Komputer ini harus tetap m
 
 Terminal akan menampilkan alamat jaringan, misalnya `http://192.168.1.10:3002`. Di laptop atau komputer lain yang terhubung ke Wi-Fi/jaringan yang sama, buka alamat IP yang ditampilkan (bukan `localhost`). Jika Windows meminta izin firewall, izinkan Node.js pada jaringan **Private**. Jangan izinkan akses jaringan Public.
 
-Komputer lain hanya perlu browser; tidak perlu memasang Node.js atau menjalankan server. Gunakan satu komputer utama agar semua pengguna melihat data dan lampiran yang sama. Data berada di folder `data/` dan `uploads/` pada komputer utama. Jika aplikasi disalin dan dijalankan sebagai server di beberapa komputer, masing-masing salinan memiliki data sendiri.
+Secara default, aplikasi lokal menyimpan data di folder `data/` dan `uploads/`. Untuk memakai Supabase secara lokal, siapkan project dan jalankan SQL seperti di bagian [Siapkan Supabase](#1-siapkan-supabase), lalu:
+
+1. Salin `.env.example` menjadi `.env` (PowerShell: `Copy-Item .env.example .env`).
+2. Isi `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`, `INITIAL_ADMIN_USERNAME`, dan `INITIAL_ADMIN_PASSWORD` pada `.env`. Gunakan service role key hanya di server; jangan pernah menaruhnya di frontend atau mengirimkannya ke siapa pun. Password admin awal minimal 12 karakter.
+3. Jalankan `npm start`, lalu buka `http://localhost:3002/api/health`. Respons dengan `"storage":"supabase"` menandakan database dan bucket sudah terhubung. Admin awal dibuat saat aplikasi pertama kali diakses.
+
+Jika hanya salah satu dari `SUPABASE_URL` atau `SUPABASE_SERVICE_ROLE_KEY` yang diisi, aplikasi akan menolak permintaan dan health check menampilkan kesalahan konfigurasi, bukan diam-diam menyimpan data lokal. `.env` tidak ikut masuk Git.
+
+Komputer lain hanya perlu browser; tidak perlu memasang Node.js atau menjalankan server. Gunakan satu komputer utama agar semua pengguna melihat data dan lampiran yang sama. Tanpa Supabase, data berada di folder `data/` dan `uploads/` pada komputer utama. Jika aplikasi disalin dan dijalankan sebagai server di beberapa komputer, masing-masing salinan memiliki data sendiri.
 
 Untuk memakai aplikasi dari luar jaringan yang sama, diperlukan hosting atau VPN yang dikonfigurasi dengan aman. Jangan membuka port aplikasi langsung ke internet.
 
 Jika muncul pesan bahwa port sudah digunakan, aplikasi kemungkinan sudah berjalan. Buka http://localhost:3002 di browser dan jangan jalankan `npm start` lagi. Untuk memulai ulang, hentikan proses server lama dengan `Ctrl+C`, kemudian jalankan `npm start`.
 
 ## Deployment ke Vercel
-Aplikasi ini memakai Express. Di Vercel, data akun/laporan disimpan di Supabase, lampiran di Supabase Storage privat, dan sesi login memakai cookie bertanda tangan. Folder `data/` dan `uploads/` hanya digunakan saat aplikasi berjalan lokal; keduanya bukan penyimpanan produksi.
+Aplikasi ini memakai Express. Di Vercel, data akun/laporan disimpan di Supabase, lampiran di Supabase Storage privat, dan sesi login memakai cookie bertanda tangan. Folder `data/` dan `uploads/` hanya digunakan saat aplikasi berjalan lokal tanpa konfigurasi Supabase; keduanya bukan penyimpanan produksi.
 
 ### 1. Siapkan Supabase
 1. Buat project di https://supabase.com dan tunggu sampai database siap.
@@ -62,6 +70,6 @@ Skrip memindahkan akun, laporan, dan lampiran, serta mengatur ulang password adm
 Login Admin dan User menggunakan username dan password, lalu diarahkan ke dashboard masing-masing. Admin dapat melihat, membuat, mengedit, dan menghapus semua laporan, ekspor CSV, serta membuat dan menghapus akun. Hanya Admin yang dapat mengelola akun; User hanya dapat melihat dan mengelola laporan miliknya sendiri. Konfirmasi penghapusan laporan dan akun ditampilkan dalam dialog khusus di dalam aplikasi. Gunakan pencarian, filter kelas, pengurutan tanggal, dan halaman arsip untuk menemukan laporan. Ekspor CSV mengikuti pencarian dan filter yang sedang aktif. Gunakan tombol **Edit** pada kartu laporan untuk memperbarui data; lampiran lama tetap tersimpan jika tidak memilih lampiran pengganti.
 Lampiran mendukung PDF, JPG/JPEG, PNG, DOC/DOCX, dan XLS/XLSX sampai 10 MB saat lokal atau 4 MB saat online di Vercel. PDF dan gambar dapat dipratinjau dari riwayat laporan; semua lampiran dapat diunduh kembali. Setiap laporan juga dapat diekspor menjadi file PDF atau gambar JPG/JPEG dari tombol pada kartu laporan.
 
-Saat berjalan lokal, data disimpan di folder `data/` dan lampiran di `uploads/`; cadangkan kedua folder tersebut secara berkala. Pada deployment Vercel, gunakan langkah Supabase di atas. Buat password admin yang kuat dan simpan kredensial dengan aman.
+Saat berjalan lokal tanpa Supabase, data disimpan di folder `data/` dan lampiran di `uploads/`; cadangkan kedua folder tersebut secara berkala. Jika Supabase dikonfigurasi, data lokal tidak otomatis disalin ke project tersebut. Jalankan langkah migrasi di atas untuk memindahkan data yang sudah ada. Buat password admin yang kuat dan simpan kredensial dengan aman.
 
 Akun demo dibuat saat server dimulai jika username-nya belum ada. Password akun yang sudah tersimpan tidak diatur ulang. Ganti password akun demo sebelum digunakan di lingkungan nyata.

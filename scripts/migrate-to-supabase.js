@@ -4,6 +4,8 @@ const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const { createClient } = require("@supabase/supabase-js");
 
+require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+
 const root = path.join(__dirname, "..");
 const dataDirectory = path.join(root, "data");
 const uploadDirectory = path.join(root, "uploads");

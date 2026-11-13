@@ -10,6 +10,8 @@ const path = require("path");
 const os = require("os");
 const { createClient } = require("@supabase/supabase-js");
 
+require("dotenv").config({ path: path.join(__dirname, ".env") });
+
 const app = express();
 const PORT = process.env.PORT || 3002;
 const HOST = process.env.HOST || "0.0.0.0";
@@ -17,11 +19,13 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const loginRateLimits = new Map();
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const MAX_UPLOAD_BYTES = IS_VERCEL ? 4 * 1024 * 1024 : 10 * 1024 * 1024;
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SUPABASE_URL = String(process.env.SUPABASE_URL || "").trim();
+const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
 const SUPABASE_BUCKET = process.env.SUPABASE_BUCKET || "laporan-attachments";
 const SESSION_SECRET = process.env.SESSION_SECRET;
 const usesSupabase = Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+const incompleteSupabaseConfiguration =
+  Boolean(SUPABASE_URL) !== Boolean(SUPABASE_SERVICE_ROLE_KEY);
 if (IS_VERCEL) app.set("trust proxy", 1);
 
 const missingEnvironmentVariables = [];
@@ -388,6 +392,14 @@ function ensureInitialized() {
 app.use(async (req, res, next) => {
   if (req.path === "/api/health") return next();
 
+  if (incompleteSupabaseConfiguration) {
+    return res.status(503).json({
+      status: "error",
+      check: "configuration",
+      message: "SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY harus diatur bersama.",
+    });
+  }
+
   if (IS_VERCEL && missingEnvironmentVariables.length) {
     return res.status(503).json({
       status: "error",
@@ -544,6 +556,14 @@ function requireAdmin(req, res, next) {
 }
 
 app.get("/api/health", async (req, res) => {
+  if (incompleteSupabaseConfiguration) {
+    return res.status(503).json({
+      status: "error",
+      check: "configuration",
+      message: "SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY harus diatur bersama.",
+    });
+  }
+
   if (missingEnvironmentVariables.length) {
     return res.status(503).json({
       status: "error",

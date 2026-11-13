@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Dashboard User - Laporan PA LP3I Depok</title>
-  <link rel="stylesheet" href="/style.css?v=20261020-39">
+  <link rel="stylesheet" href="/style.css?v=20261113-51">
 </head>
 <body data-role="user">
   <div class="app">
@@ -21,15 +21,15 @@
     <main class="main">
       <header class="topbar"><div class="topbar-title"><span class="eyebrow">RUANG KERJA · PENGGUNA</span><h2>Laporan Pembimbing Akademik</h2><p>Buat, tinjau, dan simpan laporan bimbingan Anda.</p><span class="today-badge"><span aria-hidden="true">◷</span><time id="todayLabel"></time></span></div><div class="profile"><span class="profile-avatar" id="profileAvatar" aria-label="Profil pengguna">U</span><span id="topName"></span><button id="themeToggle" class="theme-toggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" title="Aktifkan mode gelap"><span aria-hidden="true">☾</span></button><a class="topbar-cta" href="#reportFormPanel">＋ Buat laporan</a><button id="logoutBtn" class="light">Keluar <span aria-hidden="true">↗</span></button></div></header>
       <section class="stats">
-        <div class="stat"><div class="stat-heading"><span>Total laporan saya</span><span class="stat-icon" aria-hidden="true">▦</span></div><strong id="statReports">0</strong><small>Laporan yang Anda simpan</small></div>
-        <div class="stat"><div class="stat-heading"><span>Laporan bulan ini</span><span class="stat-icon" aria-hidden="true">◷</span></div><strong id="statMonth">0</strong><small>Aktivitas bulan berjalan</small></div>
-        <div class="stat"><div class="stat-heading"><span>Nama PA tercatat</span><span class="stat-icon" aria-hidden="true">◎</span></div><strong id="statPA">0</strong><small>PA yang berbeda</small></div>
-        <div class="stat"><div class="stat-heading"><span>Lampiran tercatat</span><span class="stat-icon" aria-hidden="true">↗</span></div><strong id="statFiles">0</strong><small>Dokumen tersimpan</small></div>
+        <div class="stat"><div class="stat-heading"><span>Total laporan saya</span><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"></rect><path d="M8.5 8h7M8.5 12h7M8.5 16h4"></path></svg></span></div><strong id="statReports">0</strong><small>Laporan yang Anda simpan</small></div>
+        <div class="stat"><div class="stat-heading"><span>Laporan bulan ini</span><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="2"></rect><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3M8 17h3M14 13h2.5"></path></svg></span></div><strong id="statMonth">0</strong><small>Aktivitas bulan berjalan</small></div>
+        <div class="stat"><div class="stat-heading"><span>Nama PA tercatat</span><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20v-1a7 7 0 0 1 14 0v1z"></path></svg></span></div><strong id="statPA">0</strong><small>PA yang berbeda</small></div>
+        <div class="stat"><div class="stat-heading"><span>Lampiran tercatat</span><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5z"></path><path d="M14 3.5v4h4M9 12h6M9 15.5h6"></path></svg></span></div><strong id="statFiles">0</strong><small>Dokumen tersimpan</small></div>
       </section>
       <div id="notice" class="notice hidden" role="status" aria-live="polite" aria-atomic="true"><span class="notice-icon" aria-hidden="true"></span><span class="notice-message"></span></div>
       <section class="content-grid">
         <section class="panel form-panel" id="reportFormPanel">
-          <div class="panel-heading"><div><p class="eyebrow">FORMULIR BARU</p><h2 id="reportFormTitle">Buat laporan</h2><p class="muted" id="reportFormDescription">Isi informasi laporan di bawah ini.</p></div><span class="plus">＋</span></div>
+          <div class="panel-heading"><div><p class="eyebrow">FORMULIR BARU</p><h2 id="reportFormTitle">Buat laporan</h2><p class="muted" id="reportFormDescription">Isi informasi laporan di bawah ini.</p></div><button id="startReportBtn" class="plus" type="button" aria-label="Mulai mengisi formulir laporan" title="Mulai mengisi formulir laporan">＋</button></div>
           <form id="reportForm" enctype="multipart/form-data">
             <label>Nama PA <em>*</em><input name="paName" required placeholder="Masukkan nama Pembimbing Akademik"></label>
             <label>Kelas <em>*</em><input name="kelas" required placeholder="Contoh: MI-25A atau AK-24B"></label>
@@ -72,6 +72,6 @@
       </div>
     </div>
   </dialog>
-  <script src="/app.js?v=20261016-14"></script>
+  <script src="/app.js?v=20261113-48"></script>
 </body>
 </html>
