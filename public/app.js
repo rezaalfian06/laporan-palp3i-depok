@@ -10,7 +10,14 @@ const reportsPerPage = 6;
 const dateInput = $('#tanggal');
 let maxUploadBytes = 10 * 1024 * 1024;
 let noticeTimer;
-dateInput.value = new Date().toLocaleDateString('en-CA');
+function localDateInputValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+dateInput.value = localDateInputValue();
 $('#todayLabel').textContent = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date());
 
 if (pageRole === 'admin' || pageRole === 'user') {
@@ -94,6 +101,14 @@ function esc(value = '') {
   }[character]));
 }
 
+function formatFileSize(bytes) {
+  const size = Number(bytes);
+  if (!Number.isFinite(size) || size < 0) return 'Ukuran tidak diketahui';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(0)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function renderAttachment(report) {
   if (!report.attachment) return '<span class="report-meta">Tidak ada lampiran</span>';
 
@@ -104,7 +119,7 @@ function renderAttachment(report) {
     .toLowerCase();
   const previewUrl = `/api/reports/${encodeURIComponent(report.id)}/preview`;
   const downloadUrl = `/api/reports/${encodeURIComponent(report.id)}/file`;
-  const details = `<span class="attachment-name">${esc(attachment.name)} <small>${(attachment.size / 1024).toFixed(0)} KB</small></span>`;
+  const details = `<span class="attachment-name">${esc(attachment.name)} <small>${formatFileSize(attachment.size)}</small></span>`;
   const download = `<a class="attachment-download" href="${downloadUrl}" download>Unduh</a>`;
 
   if (['png', 'jpg', 'jpeg'].includes(extension)) {
@@ -291,6 +306,7 @@ function showUser(user) {
 }
 
 const navigationLinks = [...document.querySelectorAll('.sidebar .nav')];
+const mainScrollContainer = document.querySelector('.app .main');
 
 function setActiveNavigation(link) {
   navigationLinks.forEach(item => {
@@ -301,11 +317,42 @@ function setActiveNavigation(link) {
   });
 }
 
-navigationLinks.forEach(link => {
-  link.addEventListener('click', () => {
-    setActiveNavigation(link);
-    const target = document.querySelector(link.getAttribute('href'));
-    if (target && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+function scrollToTarget(target) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mainRect = mainScrollContainer?.getBoundingClientRect();
+  const isMainScrollable = mainScrollContainer &&
+    window.getComputedStyle(mainScrollContainer).overflowY !== 'visible';
+
+  if (isMainScrollable && mainRect) {
+    const targetTop = mainScrollContainer.scrollTop +
+      target.getBoundingClientRect().top -
+      mainRect.top -
+      parseFloat(window.getComputedStyle(mainScrollContainer).scrollPaddingTop || '0');
+    mainScrollContainer.scrollTo({
+      top: targetTop,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  } else {
+    target.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }
+}
+
+document.querySelectorAll('.app a[href^="#"]').forEach(link => {
+  link.addEventListener('click', event => {
+    const target = document.getElementById(link.hash.slice(1));
+    if (!target) return;
+
+    event.preventDefault();
+    if (window.location.hash !== link.hash) {
+      window.history.pushState(null, '', link.hash);
+    }
+
+    const navigationLink = link.matches('.sidebar .nav') ? link : null;
+    if (navigationLink) setActiveNavigation(navigationLink);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       target.animate(
         [
           { opacity: 0.82, transform: 'translateY(10px)' },
@@ -314,6 +361,7 @@ navigationLinks.forEach(link => {
         { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
       );
     }
+    scrollToTarget(target);
   });
 });
 
@@ -349,8 +397,13 @@ function scheduleNavigationUpdate() {
 }
 
 window.addEventListener('scroll', scheduleNavigationUpdate, { passive: true });
+mainScrollContainer?.addEventListener('scroll', scheduleNavigationUpdate, { passive: true });
 window.addEventListener('resize', scheduleNavigationUpdate);
-window.addEventListener('hashchange', scheduleNavigationUpdate);
+window.addEventListener('hashchange', () => {
+  const target = document.getElementById(window.location.hash.slice(1));
+  if (target) scrollToTarget(target);
+  scheduleNavigationUpdate();
+});
 
 if (
   'IntersectionObserver' in window &&
@@ -384,17 +437,28 @@ $('#logoutBtn').addEventListener('click', async () => {
 });
 
 $('#lampiran').addEventListener('change', event => {
-  const fileName = event.target.files[0]?.name;
-  $('#fileLabel').textContent = fileName || (editingReportId
-    ? 'Lampiran lama tetap digunakan jika tidak diganti'
-    : 'Pilih file laporan');
+  const file = event.target.files[0];
+  if (file) {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (!['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx'].includes(extension)) {
+      event.target.value = '';
+      $('#fileLabel').textContent = 'Format file tidak didukung';
+      $('#formError').textContent = 'Gunakan file PDF, JPG, PNG, DOC, DOCX, XLS, atau XLSX.';
+      return;
+    }
+  }
+  $('#fileLabel').textContent = file
+    ? `${file.name} · ${formatFileSize(file.size)}`
+    : editingReportId
+      ? 'Lampiran lama tetap digunakan jika tidak diganti'
+      : 'Pilih file laporan';
 });
 
 function resetReportForm() {
   const form = $('#reportForm');
   form.reset();
   editingReportId = null;
-  dateInput.value = new Date().toLocaleDateString('en-CA');
+  dateInput.value = localDateInputValue();
   $('#fileLabel').textContent = 'Pilih file laporan';
   $('#reportFormTitle').textContent = 'Buat laporan';
   $('#reportFormDescription').textContent = 'Isi informasi laporan di bawah ini.';
@@ -523,14 +587,24 @@ async function loadReports() {
 }
 
 function getFilteredReports() {
-  const query = $('#searchInput').value.toLowerCase();
+  const normalizeSearchText = value => String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('id-ID');
+  const query = normalizeSearchText($('#searchInput').value.trim());
   const selectedClass = $('#classFilter').value;
   const sortOrder = $('#sortOrder').value;
   return allReports
     .filter(report =>
       (!selectedClass || String(report.kelas || '').trim() === selectedClass) &&
-      [report.paName, report.kelas, report.catatan, report.ownerName]
-        .some(value => String(value || '').toLowerCase().includes(query))
+      [
+        report.paName,
+        report.kelas,
+        report.tanggal,
+        report.catatan,
+        report.ownerName,
+        report.attachment?.name,
+      ].some(value => normalizeSearchText(value).includes(query))
     )
     .sort((a, b) => {
       const comparison = String(a.tanggal || '').localeCompare(String(b.tanggal || ''));
@@ -568,9 +642,9 @@ function renderReports() {
   $('#nextPageBtn').disabled = currentReportPage >= pageCount;
 
   $('#reportsList').innerHTML = visibleReports.map(report => `<article class="report-card">
-    <div class="report-head"><div><h3>${esc(report.paName)}</h3><div class="report-meta">${esc(report.kelas)} · ${esc(report.tanggal)}${pageRole === 'admin' ? ' · Oleh ' + esc(report.ownerName) : ''}</div></div><div class="report-manage-actions"><button class="edit-btn" type="button" data-edit="${esc(report.id)}">Edit</button><button class="delete-btn" data-delete="${esc(report.id)}">Hapus</button></div></div>
+    <div class="report-head"><div><h3>${esc(report.paName)}</h3><div class="report-meta">${esc(report.kelas)} · ${esc(report.tanggal)}${pageRole === 'admin' ? ' · Oleh ' + esc(report.ownerName) : ''}</div></div><div class="report-manage-actions"><button class="edit-btn" type="button" data-edit="${esc(report.id)}" aria-label="Edit laporan ${esc(report.paName)}">Edit</button><button class="delete-btn" type="button" data-delete="${esc(report.id)}" aria-label="Hapus laporan ${esc(report.paName)}">Hapus</button></div></div>
     <p class="report-note">${esc(report.catatan)}</p>
-    <div class="report-export-actions"><button class="light" data-export-pdf="${esc(report.id)}">Simpan PDF</button><button class="light" data-export-jpg="${esc(report.id)}">Simpan JPG/JPEG</button></div>
+    <div class="report-export-actions"><button class="light" type="button" data-export-pdf="${esc(report.id)}" aria-label="Simpan PDF laporan ${esc(report.paName)}">Simpan PDF</button><button class="light" type="button" data-export-jpg="${esc(report.id)}" aria-label="Simpan JPG/JPEG laporan ${esc(report.paName)}">Simpan JPG/JPEG</button></div>
     <div class="report-actions">${renderAttachment(report)}</div>
   </article>`).join('');
 
@@ -637,13 +711,18 @@ $('#exportBtn').addEventListener('click', () => {
     const rows = getFilteredReports().map(report => [
       report.paName, report.kelas, report.tanggal, report.catatan, report.ownerName, report.attachment?.name || ''
     ]);
+    const formatCsvCell = value => {
+      const text = String(value ?? '');
+      const safeText = /^[\t\r\n ]*[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    };
     const csv = [headers, ...rows]
-      .map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(','))
+      .map(row => row.map(formatCsvCell).join(','))
       .join('\r\n');
     url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `laporan-pa-lp3i-${new Date().toLocaleDateString('en-CA')}.csv`;
+    anchor.download = `laporan-pa-lp3i-${localDateInputValue()}.csv`;
     anchor.click();
     showNotice(`Ekspor CSV berhasil. ${rows.length} laporan siap diunduh.`);
   } catch (error) {
@@ -698,7 +777,7 @@ async function loadUsers() {
 
     $('#usersList').innerHTML = users.map(user => `<div class="user-row">
       <span class="user-details"><b>${esc(user.name)}</b><span class="report-meta">@${esc(user.username)}${user.username === currentUser.username ? ' · Akun Anda' : ''}</span></span>
-      <span class="role-tag ${user.role === 'admin' ? 'admin-role' : ''}">${user.role === 'admin' ? 'ADMIN' : 'USER'}</span>
+      <span class="role-tag ${user.role === 'admin' ? 'admin-role' : ''}">${user.role === 'admin' ? 'Administrator' : 'Pengguna'}</span>
       ${user.username === currentUser.username
         ? '<span class="current-user-label">Aktif</span>'
         : `<button class="user-delete-btn" type="button" data-user-delete="${esc(user.id)}" data-username="${esc(user.username)}" aria-label="Hapus akun ${esc(user.username)}">Hapus</button>`}

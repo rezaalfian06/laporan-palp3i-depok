@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Login User - Laporan PA LP3I Depok</title>
-  <link rel="stylesheet" href="/style.css?v=20261113-51">
+  <meta name="description" content="Masuk ke ruang pengguna untuk membuat dan mengelola laporan Pembimbing Akademik LP3I Depok.">
+  <meta name="theme-color" content="#172852">
+  <link rel="icon" type="image/png" href="/assets/lp3i-logo-cropped.png">
+  <link rel="stylesheet" href="/style.css?v=20261119-3">
 </head>
 <body>
   <main class="login-wrap auth-wrap">
@@ -20,15 +23,20 @@
         <p class="eyebrow">SELAMAT DATANG KEMBALI</p>
         <h2>Masuk ke ruang pengguna</h2>
         <p class="muted">Masukkan username dan password untuk masuk ke akun Anda.</p>
-        <label>Username<input name="username" autocomplete="username" required placeholder="Masukkan username"></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required placeholder="Masukkan password"></label>
-        <button id="loginSubmitBtn" class="primary full" type="submit">Masuk sebagai User <span aria-hidden="true">→</span></button>
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Masukkan username">
+        <label for="loginPassword">Password</label>
+        <div class="password-field">
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Masukkan password">
+          <button class="password-toggle" type="button" aria-controls="loginPassword" aria-pressed="false" data-toggle-password>Tampilkan</button>
+        </div>
+        <button id="loginSubmitBtn" class="primary full" type="submit"><span class="login-button-label">Masuk sebagai User</span><span aria-hidden="true">→</span></button>
         <p id="loginError" class="error" role="alert"></p>
         <a class="back-link" href="/">← Kembali ke pilihan ruang kerja</a>
         <p class="auth-privacy">Akun Anda hanya digunakan untuk mengakses sistem laporan LP3I Depok.</p>
       </form>
     </div>
   </main>
-  <script src="/login.js?v=20261016-7"></script>
+  <script src="/login.js?v=20261116-1"></script>
 </body>
 </html>

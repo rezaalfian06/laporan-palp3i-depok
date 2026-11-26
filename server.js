@@ -67,6 +67,15 @@ const PAGES_DIR = path.join(__dirname, "pages");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 const REPORTS_FILE = path.join(DATA_DIR, "reports.json");
 
+function isValidReportDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day;
+}
+
 if (!usesSupabase && !IS_VERCEL) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -75,9 +84,32 @@ if (!usesSupabase && !IS_VERCEL) {
 // =====================================
 // MIDDLEWARE
 // =====================================
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+  });
+
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method) && req.get("origin")) {
+    let originHost = "";
+    try {
+      originHost = new URL(req.get("origin")).host;
+    } catch {
+      originHost = "";
+    }
+    if (!originHost || originHost !== req.get("host")) {
+      return res.status(403).json({
+        message: "Permintaan ditolak karena berasal dari situs yang tidak sesuai.",
+      });
+    }
+  }
+  next();
+});
 
 app.use(
   cookieSession({
@@ -441,6 +473,11 @@ const upload = multer({
   },
   fileFilter: function (req, file, callback) {
     const ext = path.extname(file.originalname).toLowerCase();
+    const suspiciousName = /[\r\n<>]/.test(file.originalname);
+
+    if (suspiciousName) {
+      return callback(new Error("Nama file lampiran tidak valid."));
+    }
 
     if (!allowedExtensions.includes(ext)) {
       return callback(
@@ -804,9 +841,21 @@ app.post(
       const tanggal = String(req.body.tanggal || "").trim();
       const catatan = String(req.body.catatan || req.body.description || "").trim();
 
+      const validDate = isValidReportDate(tanggal);
+
       if (!paName || !kelas || !tanggal || !catatan) {
         return res.status(400).json({
           message: "Semua field wajib diisi, termasuk PA, kelas, tanggal, dan catatan.",
+        });
+      }
+      if (!validDate) {
+        return res.status(400).json({
+          message: "Format tanggal laporan tidak valid.",
+        });
+      }
+      if (paName.length > 100 || kelas.length > 50 || catatan.length > 5000) {
+        return res.status(400).json({
+          message: "Nama PA maksimal 100 karakter, kelas maksimal 50 karakter, dan catatan maksimal 5000 karakter.",
         });
       }
 
@@ -890,9 +939,21 @@ app.put(
       const tanggal = String(req.body.tanggal || "").trim();
       const catatan = String(req.body.catatan || req.body.description || "").trim();
 
+      const validDate = isValidReportDate(tanggal);
+
       if (!paName || !kelas || !tanggal || !catatan) {
         return res.status(400).json({
           message: "Semua field wajib diisi, termasuk PA, kelas, tanggal, dan catatan.",
+        });
+      }
+      if (!validDate) {
+        return res.status(400).json({
+          message: "Format tanggal laporan tidak valid.",
+        });
+      }
+      if (paName.length > 100 || kelas.length > 50 || catatan.length > 5000) {
+        return res.status(400).json({
+          message: "Nama PA maksimal 100 karakter, kelas maksimal 50 karakter, dan catatan maksimal 5000 karakter.",
         });
       }
 
@@ -1250,9 +1311,16 @@ app.post("/api/users", requireAdmin, async (req, res) => {
       });
     }
 
-    if (username.length < 3 || password.length < 6) {
+    if (
+      username.length < 3 ||
+      username.length > 50 ||
+      !/^[A-Za-z0-9_.-]+$/.test(username) ||
+      password.length < 6 ||
+      password.length > 128 ||
+      name.length > 100
+    ) {
       return res.status(400).json({
-        message: "Username minimal 3 karakter dan password minimal 6 karakter.",
+        message: "Data akun tidak valid. Gunakan username 3–50 karakter (huruf, angka, titik, garis bawah, atau tanda hubung), password 6–128 karakter, dan nama maksimal 100 karakter.",
       });
     }
 
